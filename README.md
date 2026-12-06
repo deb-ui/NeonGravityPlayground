@@ -191,7 +191,8 @@ branch so its push event can run the deployment.
 
 The workflow triggers on `gh-pages` pushes or manual dispatch, always checks
 out `gh-pages`, uploads `.`, and deploys the artifact to GitHub Pages. Set Pages'
-source to **GitHub Actions**. Every job uses GitHub-hosted **ubuntu-latest**:
+source to **GitHub Actions**. Artifact names include the run attempt so retries
+cannot select duplicate artifacts. Every job uses GitHub-hosted **ubuntu-latest**:
 there is **no self-hosted runner**, no GameCI/Unity execution, and no Unity
 credentials in GitHub Actions. GitHub never initiates the local Unity build or
 connects to the Mac; the local build is an explicit Copilot/Unity MCP operation.

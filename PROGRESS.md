@@ -62,3 +62,7 @@
   Pages environment branch allowlist while retaining `main`.
 - `main` contains source/configuration/docs only. The deployment branch contains
   the prebuilt site and the workflow needed to trigger its own push deployment.
+- The initial hosted deployment uploaded correctly but Pages returned
+  `deployment_failed`. Rerunning the single job exposed duplicate artifact names
+  within the same run; upload and deploy now use matching attempt-specific
+  names so retries select exactly one artifact.
