@@ -9,7 +9,7 @@
 | Build | Date | Summary | Quest Browser Review Notes |
 | :--- | :--- | :--- | :--- |
 | `v0.1` | 2026-12-06 | Base Neon Gravity Playground arena & physics controller | Ready for WebXR open-world upgrade |
-| `v0.2` | 2026-12-06 | Floating Archipelago: 80x80m hub, Crystal Spire/Forest Grove/Observatory, 3 energy bridges, low-poly scenery/particles, WebXR locomotion and 45-degree turns, 3 chiming beacons; cached GameCI WebGL + Pages pipeline. Destination: https://deb-ui.github.io/NeonGravityPlayground/ | Local build and browser verified; deployment/Quest review not yet verified. Credentials-only Personal activation experiment requested despite GameCI's documented license requirement. |
+| `v0.2` | 2026-12-06 | Floating Archipelago: 80x80m hub, Crystal Spire/Forest Grove/Observatory, 3 energy bridges, low-poly scenery/particles, WebXR locomotion and 45-degree turns, 3 chiming beacons; cached GameCI WebGL + Pages pipeline. Destination: https://deb-ui.github.io/NeonGravityPlayground/ | Local build and browser verified. [CI run failed at license validation](https://github.com/deb-ui/NeonGravityPlayground/actions/runs/47630423684); Pages deployment skipped. Quest review blocked. |
 
 ## v0.2 Verification
 
@@ -34,3 +34,10 @@
   [GameCI documents a license secret for Personal activation](https://game.ci/docs/github/activation/);
   deployment must not be reported successful until the workflow actually passes.
   If activation fails, a licensing decision is required before the Quest gate.
+- Observed CI outcome for sprint commit `29a4741`: **failed before Unity build**,
+  with `Missing Unity License File and no Serial was found`. The email and password
+  secrets were supplied, but GameCI rejected the missing license/serial.
+  The Pages job was skipped. Per the explicit decision to attempt and report
+  this failure, no license secret or alternative activation method was added.
+  This status-only follow-up skips CI to avoid repeating the same known failure;
+  it does not mark the deployment successful or advance the Quest review gate.
