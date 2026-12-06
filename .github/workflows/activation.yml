@@ -6,7 +6,7 @@ jobs:
     name: Request manual activation file
     runs-on: ubuntu-latest
     container:
-      image: unityci/editor:ubuntu-6000.3.30f1-base-3
+      image: unityci/editor:ubuntu-6000.0.23f1-base-3
     steps:
       - name: Request manual activation file
         run: |
@@ -14,6 +14,6 @@ jobs:
       - name: Expose as artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Unity_v6000.3.30f1.alf
+          name: Unity_v6000.0.23f1.alf
           path: "*.alf"
           if-no-files-found: error
