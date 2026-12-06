@@ -91,9 +91,9 @@ public static class FloatingArchipelagoBuilder
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         PlayerSettings.bundleVersion = "0.2";
         PlayerSettings.WebGL.template = "PROJECT:WebXR2020";
-        // Pages cannot attach Content-Encoding to Unity's compressed build files.
-        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
-        PlayerSettings.WebGL.decompressionFallback = false;
+        // Fallback decompresses in the browser because Pages cannot set Content-Encoding.
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+        PlayerSettings.WebGL.decompressionFallback = true;
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), ScenePath);

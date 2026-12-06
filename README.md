@@ -34,7 +34,7 @@ See [PROGRESS.md](./PROGRESS.md) for verification and deployment status.
 | **Unity 6 LTS / URP** | Scene authoring, physics, lighting, emissive materials, and bloom; pinned to editor **6000.3.30f1**. |
 | **De-Panther WebXR Export** | WebXR browser integration, with the companion interactions package and project WebGL templates. |
 | **Unity Input System** | Desktop mouse/keyboard input through `Mouse.current` and `Keyboard.current`; VR thumbsticks use De-Panther's controller API. |
-| **GitHub Actions + GameCI** | Unity WebGL build, Library caching, and GitHub Pages artifact/deployment jobs. |
+| **Local Unity + GitHub Actions** | Unity MCP builds locally; GitHub-hosted runners deploy prebuilt files from `gh-pages`. |
 | **Human-in-the-loop orchestration** | [AGENTS.md](./AGENTS.md) defines the development/review gates; [PROGRESS.md](./PROGRESS.md) records build milestones and Quest feedback. |
 
 ### Project layout
@@ -83,8 +83,9 @@ The intended loop is **Build -> Verify -> Commit & Push -> Quest Review**:
 2. **Verify:** resolve Unity compiler errors/warnings, check rig references,
    colliders, and lighting, then test a running browser preview with playwright.
 3. **Commit & Push:** update [PROGRESS.md](./PROGRESS.md), commit source and
-   configuration changes, and push to `origin main`. Once configured, GameCI
-   builds WebGL and deploys it to GitHub Pages; github MCP checks the outcome.
+   configuration changes, and push to `origin main`. Unity MCP builds WebGL
+   locally; GitHub-hosted runners deploy the prebuilt `gh-pages` branch, and
+   github MCP checks the outcome.
 4. **Quest Review:** after successful deployment, stop code changes and share
    the URL, changelog, and playtest checklist. A human tests **Enter VR**,
    interactions, performance, and comfort before the next iteration.
@@ -176,28 +177,31 @@ and confirm the configured **WebXR2020** player template. Serve a local build
 through an HTTP server rather than opening its HTML with `file://`. Immersive
 WebXR on Quest requires a secure HTTPS origin.
 
-[deploy-webxr.yml](./.github/workflows/deploy-webxr.yml) builds with
-`game-ci/unity-builder@v4` and Unity **6000.3.30f1**, matching the project/editor
-rather than downgrading it. Pushes to `main` and manual dispatch run the pipeline.
-It caches `Library` and deploys `build/WebGL/WebGL` using the Pages artifact and
-deployment actions. Set GitHub Pages' source to **GitHub Actions**.
+[WebGLBuilder.cs](./Assets/Editor/WebGLBuilder.cs) exposes `WebGLBuilder.Build()`
+and **Neon Gravity > Build Compressed WebGL**. Copilot invokes it locally through
+Unity MCP using Unity **6000.3.30f1**. It builds enabled scenes to `WebGLBuild/`,
+uses Gzip with Decompression Fallback, fails on build errors, and checks that
+every output file is below 50,000,000 bytes. Fallback lets Unity decompress files
+in the browser without Content-Encoding headers from Pages.
 
-The workflow intentionally supplies only the `UNITY_EMAIL` and `UNITY_PASSWORD`
-repository secrets, per the requested activation experiment. **GameCI's
-[documented Personal activation](https://game.ci/docs/github/activation/) requires
-a license secret as well; email/password-only online Personal activation is not
-its documented supported path.** A failed activation blocks publishing and
-requires a licensing decision; it is not a scene/build bug. Never put licensing
-secrets or access tokens in source control.
+Keep `WebGLBuild/` ignored on `main`. Publish its contents at the root of the
+`gh-pages` branch from an isolated temporary publishing worktree/repository.
+Include the same [deploy-webxr.yml](./.github/workflows/deploy-webxr.yml) on that
+branch so its push event can run the deployment.
 
-WebGL compression is disabled because GitHub Pages cannot supply Unity's
-required Content-Encoding headers. Builds are larger but can load without
-custom server configuration. The existing WebXR2020 template provides the
-browser's VR entry UI; allow audio playback through a user gesture.
+The workflow triggers on `gh-pages` pushes or manual dispatch, always checks
+out `gh-pages`, uploads `.`, and deploys the artifact to GitHub Pages. Set Pages'
+source to **GitHub Actions**. Every job uses GitHub-hosted **ubuntu-latest**:
+there is **no self-hosted runner**, no GameCI/Unity execution, and no Unity
+credentials in GitHub Actions. GitHub never initiates the local Unity build or
+connects to the Mac; the local build is an explicit Copilot/Unity MCP operation.
+
+The existing WebXR2020 template provides the browser's VR entry UI; allow audio
+playback through a user gesture.
 WebGL includes only the Mobile quality tier and its Forward renderer; the
 desktop Forward+ tier is excluded to avoid invalid shadow-sampler bindings
 and keep the Quest rendering budget modest.
 
 Commit source/configuration under [Assets](./Assets/), [Packages](./Packages/),
 and [ProjectSettings](./ProjectSettings/), together with documentation and
-workflow files. **Do not commit `Library/`, `Temp/`, or `Builds/`.**
+workflow files. **Do not commit `Library/`, `Temp/`, `Builds/`, or `WebGLBuild/` to `main`.**

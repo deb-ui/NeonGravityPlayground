@@ -10,13 +10,17 @@ You are the lead developer and release orchestrator for this Unity 6 URP + WebXR
 ## Stage 2: Automated Verification (Unity MCP + Playwright)
 1. Inspect the Unity Console via `unityMCP` and fix every compiler error or warning before proceeding.
 2. Verify via `unityMCP` that the `WebXRCameraSet` / player rig, terrain colliders, and lighting are active and properly wired.
-3. If a local WebGL build preview is running, use `playwright` to load the page and confirm zero browser console exceptions.
+3. Configure WebGL Gzip or Brotli compression with Decompression Fallback enabled. Run `WebGLBuilder.Build()` from `Assets/Editor/WebGLBuilder.cs` locally via `unityMCP`; it builds enabled scenes, including `Assets/Scenes/MainPlayground.unity`, to `WebGLBuild/`. Confirm success, zero Unity errors/warnings, and every published file strictly below 50,000,000 bytes.
+4. Serve `WebGLBuild/` through a temporary local HTTP preview and use `playwright` to confirm the compressed build loads, the WebXR integration is present, and there are zero browser console exceptions. Stop the preview after verification.
 
 ## Stage 3: Progress Log, Commit & Push (Terminal + GitHub MCP)
 1. Append a new row to `PROGRESS.md` summarizing the build changes and live URL.
-2. Stage `Assets/`, `Packages/`, `ProjectSettings/`, `.github/`, `AGENTS.md`, and `PROGRESS.md` (never commit `Library/`, `Temp/`, or `Builds/`).
-3. Commit with a conventional commit message (`feat:`, `fix:`, `world:`) and push to `origin main`.
-4. Use `github` MCP tools to monitor the `Deploy WebXR to GitHub Pages` workflow run until it completes. If it fails, read the logs via `github` MCP, fix the root cause in Unity, and push again.
+2. Keep `WebGLBuild/` ignored on `main`. Stage source/configuration under `Assets/`, `Packages/`, `ProjectSettings/`, `.github/`, plus `.gitignore`, `AGENTS.md`, `PROGRESS.md`, and directly related documentation. Never commit `Library/`, `Temp/`, `Builds/`, or build binaries to `main`.
+3. Commit source/doc updates with a conventional commit message (`feat:`, `fix:`, `world:`) and push to `origin main`.
+4. Publish only the contents of the verified `WebGLBuild/` at the root of `gh-pages`, together with `.github/workflows/deploy-webxr.yml` copied from `main` so pushes on that branch can trigger deployment. Use an isolated temporary Git worktree/repository; do not switch the Unity source workspace away from `main`. Commit and push to `origin gh-pages` without force-pushing or overwriting unrelated work.
+5. Set GitHub Pages' source to GitHub Actions. `Deploy WebXR to GitHub Pages` must trigger on pushes to `gh-pages` and `workflow_dispatch`, check out `gh-pages` even on manual dispatch, upload `.` with `actions/upload-pages-artifact@v3`, and deploy with `actions/deploy-pages@v4`.
+6. All GitHub Actions jobs must run only on GitHub-hosted `ubuntu-latest` runners. Never register or use a self-hosted runner, invoke Unity from GitHub Actions, or configure GitHub to execute commands on the Mac. Local Unity builds are initiated explicitly by Copilot through `unityMCP`, not by GitHub. No Unity activation credentials are required in the deployment workflow.
+7. Use `github` MCP tools to monitor the `Deploy WebXR to GitHub Pages` workflow run until green. On failure, read the logs, fix the actual build or Pages configuration issue, and republish/retry. Verify the live HTTPS player before advancing. Clean up temporary publishing worktrees/repositories and preview files.
 
 ## Stage 4: Human-in-the-Loop Quest 3 Review Gate (STOP HERE)
 Once the GitHub Actions deployment succeeds, **stop making code changes** and output:
