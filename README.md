@@ -8,10 +8,11 @@ and immersive WebXR experiences on Meta Quest 3.
 **Quest Browser / GitHub Pages URL:**
 [https://deb-ui.github.io/NeonGravityPlayground/](https://deb-ui.github.io/NeonGravityPlayground/)
 
-The playground features a dark 16-by-16 arena, glowing cyan boundaries, and a
-central GravityCore. Spawn neon orbs, pull them into an orbital gravity vortex,
-and scatter them with an explosion impulse. URP emission, bloom, and trails make
-the physics easy to follow.
+**v0.2: Floating Archipelago** replaces the arena with an 80-by-80-meter central
+island and three satellite biomes: Crystal Spire, Forest Grove, and Observatory.
+Glowing, collidable energy bridges connect the islands. Faceted rocks, trees,
+and lightweight floating particles surround three Energy Beacons that light
+up and play a spatial chime when approached or touched with a tracked controller.
 
 To try a deployed WebXR build on Quest 3:
 
@@ -20,12 +21,11 @@ To try a deployed WebXR build on Quest 3:
 3. Select **Enter VR** and allow any browser permission prompt.
 4. Test in a clear play area and report bugs, frame-rate issues, or discomfort.
 
-**Current status:** The desktop sandbox is implemented. WebXR packages, XR
-settings, and WebGL templates are configured, but the checked-in scene does not
-yet contain a WebXR player rig or VR locomotion/controller bindings. The URL is
-the deployment destination; availability and immersive functionality depend on
-the deployed build. If **Enter VR** is unavailable, check the browser's WebXR
-support and whether the deployed build includes the rig.
+**Current status:** The scene includes De-Panther's WebXRCameraSet, head/controller
+tracking, smooth locomotion, 45-degree snap turning, and desktop first-person
+controls. Quest performance and comfort remain subject to in-headset review.
+The URL is a deployment destination, not a guarantee of a successful release.
+See [PROGRESS.md](./PROGRESS.md) for verification and deployment status.
 
 ## Tech Stack & Architecture
 
@@ -33,14 +33,20 @@ support and whether the deployed build includes the rig.
 | --- | --- |
 | **Unity 6 LTS / URP** | Scene authoring, physics, lighting, emissive materials, and bloom; pinned to editor **6000.3.30f1**. |
 | **De-Panther WebXR Export** | WebXR browser integration, with the companion interactions package and project WebGL templates. |
-| **Unity Input System** | Desktop mouse/keyboard input through `Mouse.current` and `Keyboard.current`; intended foundation for VR input integration. |
-| **GitHub Actions + GameCI** | Intended automated Unity WebGL build and deployment to GitHub Pages. No Actions workflow is currently checked into this repository. |
+| **Unity Input System** | Desktop mouse/keyboard input through `Mouse.current` and `Keyboard.current`; VR thumbsticks use De-Panther's controller API. |
+| **GitHub Actions + GameCI** | Unity WebGL build, Library caching, and GitHub Pages artifact/deployment jobs. |
 | **Human-in-the-loop orchestration** | [AGENTS.md](./AGENTS.md) defines the development/review gates; [PROGRESS.md](./PROGRESS.md) records build milestones and Quest feedback. |
 
 ### Project layout
 
-- [MainPlayground.unity](./Assets/Scenes/MainPlayground.unity): arena, colliders,
-  GravityCore and its point light, camera, global volume, and GameManager.
+- [MainPlayground.unity](./Assets/Scenes/MainPlayground.unity): four islands,
+  bridge/terrain colliders, beacons, lighting, and WebXRCameraSet.
+- [ArchipelagoLocomotion.cs](./Assets/Scripts/ArchipelagoLocomotion.cs):
+  head-relative smooth movement, snap turning, desktop fallback, and fall recovery.
+- [EnergyBeacon.cs](./Assets/Scripts/EnergyBeacon.cs): proximity/controller-touch
+  activation, emissive state, and synthesized spatial audio.
+- [FloatingArchipelagoBuilder.cs](./Assets/Scripts/Editor/FloatingArchipelagoBuilder.cs):
+  deterministic scene authoring and scene/wiring validation.
 - [GravityPlaygroundController.cs](./Assets/Scripts/GravityPlaygroundController.cs):
   spawning, orbital forces, scattering, and camera controls.
 - [Materials](./Assets/Materials/): URP arena/core materials and the independent
@@ -50,10 +56,12 @@ support and whether the deployed build includes the rig.
 - [Packages](./Packages/) and [ProjectSettings](./ProjectSettings/): dependencies
   and reproducible editor/player configuration.
 
-Input is read in `Update`; continuous vortex forces are applied in
-`FixedUpdate`. Spawned orbs have a Rigidbody, SphereCollider, TrailRenderer, and
-random neon emissive material. Runtime materials are shared and released on
-controller destruction; orbs that fall below the arena are removed.
+Locomotion uses a CharacterController with gravity and tracked-head capsule
+alignment. Snap turning pivots around the headset and requires stick recentering
+before another turn. Falling below the islands returns the player to spawn.
+Materials and low-poly meshes are shared; beacon audio clips are released on
+destruction. Camera post-processing is disabled to keep the initial Quest
+rendering budget modest; emissive materials provide the energy highlights.
 
 ## MCP Development Pipeline
 
@@ -88,17 +96,15 @@ Browser automation does not replace an in-headset Quest comfort review. See
 
 ### Meta Quest 3 VR controls
 
-The following are the **planned VR interaction model**, not currently implemented
-bindings in the checked-in scene:
-
-| Input | Intended action |
+| Input | Action |
 | --- | --- |
-| Left-controller thumbstick | Move around the arena. |
-| Right-controller thumbstick, left/right | Snap-turn for comfortable rotation. |
-| Controller pointing and trigger/grip interaction | Select or interact with playground objects. |
+| Left-controller thumbstick | Head-relative smooth movement at 3 m/s. |
+| Right-controller thumbstick, left/right | Turn 45 degrees; recenter to turn again. |
+| Approach within 2.5 m of a beacon, or touch its crystal with a controller | Light the beacon and play its chime once. |
 
-Exact controller bindings and snap-turn increments must be implemented and
-verified with the WebXR rig before these controls can be used.
+Tracked controllers have simple emissive hand markers. Smooth movement can
+cause discomfort; stop testing if uncomfortable. Hand-tracking locomotion is
+not part of this sprint.
 
 ### Desktop browser controls
 
@@ -107,11 +113,9 @@ the Unity Editor's focused Game view.
 
 | Input | Action |
 | --- | --- |
-| **Left-click the arena floor** | Spawn a glowing physics orb slightly above the click point. |
-| **Hold Spacebar** | Pull active orbs toward the GravityCore with an orbital vortex. |
-| **R** | Scatter active orbs with an outward explosion impulse. |
-| **Hold right-click and drag** | Orbit the camera around the arena. |
-| **Scroll** | Zoom in or out, with a bounded camera distance. |
+| **WASD** | Walk around the islands. |
+| **Hold right-click and drag** | Look around. |
+| **Walk toward a beacon** | Light it and hear its chime. |
 
 ## Local Setup
 
@@ -135,8 +139,19 @@ cd NeonGravityPlayground
 1. In Unity Hub, add the cloned repository root and open it with **6000.3.30f1**.
 2. Allow Unity to import assets and resolve packages. The manifest includes
    MCP for Unity, De-Panther WebXR Export/interactions, URP, and the Input System.
-3. Open [Assets/Scenes/MainPlayground.unity](./Assets/Scenes/MainPlayground.unity).
+3. Select the native desktop build platform for Editor Play mode and open
+   [Assets/Scenes/MainPlayground.unity](./Assets/Scenes/MainPlayground.unity).
 4. Enter **Play** mode, focus the **Game** view, and use the desktop controls.
+
+To regenerate the scene, use **Neon Gravity > Build Floating Archipelago** while
+the scene is open outside Play mode. **Validate Floating Archipelago** checks
+island dimensions, active colliders, rig references, and all three beacons.
+Run the four tests in the `NeonGravityPlayground.Tests` assembly using Unity's
+**Test Runner > PlayMode**. The Editor/Standalone and WebGL XR settings both
+initialize the WebXR loader; immersive device APIs still require a browser.
+Do not enter Editor Play mode with WebGL selected: De-Panther 0.25's WebGL
+subsystem calls browser-native functions that are unavailable inside the Editor.
+Switch to WebGL for browser builds, not for Editor simulation.
 
 ### Connect MCP for Unity
 
@@ -161,9 +176,27 @@ and confirm the configured **WebXR2020** player template. Serve a local build
 through an HTTP server rather than opening its HTML with `file://`. Immersive
 WebXR on Quest requires a secure HTTPS origin.
 
-Automated deployment still requires a GitHub Actions GameCI workflow, suitable
-Unity licensing credentials stored as GitHub secrets, and GitHub Pages
-configuration. Never put licensing secrets or access tokens in source control.
+[deploy-webxr.yml](./.github/workflows/deploy-webxr.yml) builds with
+`game-ci/unity-builder@v4` and Unity **6000.3.30f1**, matching the project/editor
+rather than downgrading it. Pushes to `main` and manual dispatch run the pipeline.
+It caches `Library` and deploys `build/WebGL/WebGL` using the Pages artifact and
+deployment actions. Set GitHub Pages' source to **GitHub Actions**.
+
+The workflow intentionally supplies only the `UNITY_EMAIL` and `UNITY_PASSWORD`
+repository secrets, per the requested activation experiment. **GameCI's
+[documented Personal activation](https://game.ci/docs/github/activation/) requires
+a license secret as well; email/password-only online Personal activation is not
+its documented supported path.** A failed activation blocks publishing and
+requires a licensing decision; it is not a scene/build bug. Never put licensing
+secrets or access tokens in source control.
+
+WebGL compression is disabled because GitHub Pages cannot supply Unity's
+required Content-Encoding headers. Builds are larger but can load without
+custom server configuration. The existing WebXR2020 template provides the
+browser's VR entry UI; allow audio playback through a user gesture.
+WebGL includes only the Mobile quality tier and its Forward renderer; the
+desktop Forward+ tier is excluded to avoid invalid shadow-sampler bindings
+and keep the Quest rendering budget modest.
 
 Commit source/configuration under [Assets](./Assets/), [Packages](./Packages/),
 and [ProjectSettings](./ProjectSettings/), together with documentation and

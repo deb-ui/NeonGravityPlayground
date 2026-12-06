@@ -1,0 +1,9 @@
+{
+    "name": "NeonGravityPlayground.Tests",
+    "references": [
+        "NeonGravityPlayground",
+        "Unity.InputSystem",
+        "WebXR"
+    ],
+    "optionalUnityReferences": ["TestAssemblies"]
+}

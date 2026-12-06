@@ -1,0 +1,11 @@
+{
+    "name": "NeonGravityPlayground.Editor",
+    "references": [
+        "NeonGravityPlayground",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "WebXR",
+        "WebXR.Samples.Scripts"
+    ],
+    "includePlatforms": ["Editor"]
+}

@@ -1,0 +1,9 @@
+{
+    "name": "NeonGravityPlayground",
+    "references": [
+        "Unity.InputSystem",
+        "UnityEngine.SpatialTracking",
+        "WebXR",
+        "WebXR.InputSystem"
+    ]
+}
